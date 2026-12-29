@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.0 (2026-12-29)
+
+- Initial release. Thin wrapper around `joulo-nl/joulo-ocpp-proxy`
+  (upstream image pinned at digest
+  `sha256:8772d94a8783a444ba9e2d1685a90306e60a2bd8bf6a4f659dbeb6dde823a0d5`).
+- Options mapped to upstream env vars: `primary_url`, `secondary_urls`, `port`,
+  `log_level`, `append_charge_point_id`.
+- `host_network: true` (charger reaches the proxy on the host LAN).
+- On-device image build (no prebuilt image field yet); multi-arch CI workflow
+  included for later activation.

@@ -1,0 +1,5 @@
+---
+# The wrapper Dockerfile uses a multi-arch upstream base image (pinned by digest),
+# so no per-arch build args are needed; both targets build the same way.
+aarch64: {}
+amd64: {}
