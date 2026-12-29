@@ -10,3 +10,7 @@
 - `host_network: true` (charger reaches the proxy on the host LAN).
 - On-device image build (no prebuilt image field yet); multi-arch CI workflow
   included for later activation.
+- Docs expanded with field-validated operational notes: charger onboarding
+  (discovery flow confirmation), Alfen ACE Service Installer procedure
+  (Backoffice preset unlock), host-network port planning (proxy 9000 vs HA OCPP
+  integration 9001), and a troubleshooting table.

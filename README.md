@@ -19,8 +19,11 @@ charger (upstream design).
 
 ## Status
 
-v0.1.0 — initial wrapper. See `ocpp_proxy/DOCS.md` for installation,
-configuration and the upstream-tracking policy.
+v0.1.0 — initial wrapper, **validated end-to-end in the field** (2026-12-29):
+Alfen Eve Mini (OCPP 1.6J) → this add-on → lbbrhzn/ocpp HA integration as
+primary, with a Joulo cloud mirror for ERE registration. See
+`ocpp_proxy/DOCS.md` for installation, configuration, the charger-onboarding
+discovery flow, an Alfen-specific setup procedure, and troubleshooting.
 
 ## Layout
 
