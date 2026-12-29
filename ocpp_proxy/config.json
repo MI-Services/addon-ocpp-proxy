@@ -9,7 +9,7 @@
   "boot": "auto",
   "host_network": true,
   "options": {
-    "primary_url": "ws://192.168.1.43:9001/",
+    "primary_url": "ws://homeassistant.local:9001/",
     "secondary_urls": ["wss://ocpp.joulo.nl"],
     "port": 9000,
     "log_level": "info",
