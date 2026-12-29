@@ -1,0 +1,95 @@
+name: Upstream digest bump
+
+# Daily check whether the pinned upstream joulo-ocpp-proxy image digest has
+# changed (upstream publishes no tags; its :main image is rebuilt on every
+# push). If changed, open a PR that bumps the digest, the add-on patch version
+# and the CHANGELOG. Human merges; tagging v* afterwards builds the prebuilt
+# image via build.yml.
+on:
+  schedule:
+    - cron: "23 5 * * *" # daily 05:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Current pinned digest
+        id: current
+        run: echo "digest=$(grep -oE 'sha256:[a-f0-9]{64}' ocpp_proxy/Dockerfile | head -1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upstream latest image digest
+        id: upstream
+        run: |
+          TOKEN=$(curl -s "https://ghcr.io/token?scope=repository:joulo-nl/joulo-ocpp-proxy:pull" | jq -r .token)
+          DIGEST=$(curl -sI -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json" \
+            https://ghcr.io/v2/joulo-nl/joulo-ocpp-proxy/manifests/main \
+            | grep -i '^docker-content-digest:' | tr -d '\r' | awk '{print $2}')
+          test -n "$DIGEST"
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+
+      - name: Upstream commit info
+        id: commit
+        run: |
+          SHA=$(git ls-remote https://github.com/joulo-nl/joulo-ocpp-proxy.git refs/heads/main | awk '{print $1}')
+          DATE=$(curl -s "https://api.github.com/repos/joulo-nl/joulo-ocpp-proxy/commits/$SHA" | jq -r '.commit.committer.date // empty')
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "date=$DATE" >> "$GITHUB_OUTPUT"
+
+      - name: Nothing to do when digest is unchanged
+        if: steps.current.outputs.digest == steps.upstream.outputs.digest
+        run: echo "Upstream digest unchanged (${{ steps.current.outputs.digest }}); no PR needed."
+
+      - name: Open bump PR
+        if: steps.current.outputs.digest != steps.upstream.outputs.digest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEW_DIGEST: ${{ steps.upstream.outputs.digest }}
+          OLD_DIGEST: ${{ steps.current.outputs.digest }}
+          UPSTREAM_SHA: ${{ steps.commit.outputs.sha }}
+          UPSTREAM_DATE: ${{ steps.commit.outputs.date }}
+        run: |
+          set -euo pipefail
+          SHORT=$(echo "$UPSTREAM_SHA" | cut -c1-7)
+          BRANCH="chore/upstream-bump-$SHORT"
+
+          if gh pr list --state open --head "$BRANCH" --json number | jq -e 'length > 0' >/dev/null; then
+            echo "An open PR for $BRANCH already exists; skipping."
+            exit 0
+          fi
+
+          git checkout -b "$BRANCH"
+
+          # 1. Pin the new upstream digest
+          sed -i "s|sha256:[a-f0-9]\{64\}|$NEW_DIGEST|" ocpp_proxy/Dockerfile
+
+          # 2. Patch-bump the add-on version
+          CURRENT=$(jq -r .version ocpp_proxy/config.json)
+          NEWVER=$(echo "$CURRENT" | awk -F. '{printf "%d.%d.%d", $1, $2, $3+1}')
+          jq --arg v "$NEWVER" '.version = $v' ocpp_proxy/config.json > ocpp_proxy/config.json.tmp
+          mv ocpp_proxy/config.json.tmp ocpp_proxy/config.json
+          echo "NEWVER=$NEWVER" >> "$GITHUB_ENV"
+
+          # 3. Prepend a CHANGELOG entry (script in .github/scripts/)
+          python3 .github/scripts/bump_changelog.py
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "chore: bump upstream proxy image to ${NEW_DIGEST:0:19}... (upstream $SHORT) -> v$NEWVER"
+          git push -f origin "$BRANCH"
+
+          BODY=$(printf 'Automated daily upstream check.\n\n`ocpp_proxy/Dockerfile` now pins `%s` (was `%s`).\nUpstream commit: `%s` (%s).\nAdd-on version bumped %s -> %s; CHANGELOG updated.\n\nMerge to make the new pin the default for new installs. Optionally tag `v%s` afterwards to build the prebuilt multi-arch image (build.yml).' \
+            "$NEW_DIGEST" "$OLD_DIGEST" "$UPSTREAM_SHA" "$UPSTREAM_DATE" "$CURRENT" "$NEWVER" "$NEWVER")
+
+          gh pr create \
+            --title "chore: bump upstream proxy image ($SHORT) -> v$NEWVER" \
+            --base main --head "$BRANCH" \
+            --body "$BODY"

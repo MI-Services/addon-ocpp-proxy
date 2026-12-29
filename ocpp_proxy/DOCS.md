@@ -138,14 +138,20 @@ Upstream (`joulo-nl/joulo-ocpp-proxy`) publishes **no version tags** — its ima
 is rebuilt on every push to `main`. This wrapper therefore pins the upstream
 image **by multi-arch manifest digest** in `ocpp_proxy/Dockerfile`.
 
-To bump upstream:
+**Automated bumps**: the workflow `.github/workflows/upstream-bump.yml` checks
+daily (05:23 UTC, also manually via workflow_dispatch) whether the upstream
+image digest changed. On change it opens a PR that bumps the pinned digest, the
+add-on patch version and the CHANGELOG — review and merge it; optionally tag
+`v<version>` afterwards to build the prebuilt image via `build.yml`.
+
+Manual bump (same steps the workflow performs):
 1. Fetch the new digest:
    `curl -sI -H "Authorization: Bearer $(curl -s 'https://ghcr.io/token?scope=repository:joulo-nl/joulo-ocpp-proxy:pull' | jq -r .token)" -H "Accept: application/vnd.oci.image.index.v1+json" https://ghcr.io/v2/joulo-nl/joulo-ocpp-proxy/manifests/main | grep -i docker-content-digest`
 2. Update the `FROM` line in `ocpp_proxy/Dockerfile`.
 3. Bump `version` in `ocpp_proxy/config.json` and add a CHANGELOG entry with the
    new digest + upstream commit date.
 
-Pinned upstream digest at v0.1.0:
+Historical pin at v0.1.0 (current pin: see `ocpp_proxy/Dockerfile`):
 `sha256:8772d94a8783a444ba9e2d1685a90306e60a2bd8bf6a4f659dbeb6dde823a0d5`
 (fetched 2026-12-29).
 
