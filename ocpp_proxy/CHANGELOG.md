@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 (2026-12-30)
+
+- Prebuilt multi-arch image activated: `"image": "ghcr.io/mi-services/addon-ocpp-proxy"`
+  in config.json. Installs now pull the CI-built image (linux/amd64 + linux/arm64,
+  built by build.yml on version tags) instead of building on-device.
+  Requires the ghcr package to be **public** — the HA supervisor has no registry
+  credentials, so a private package makes installs fail.
+
 ## 0.1.0 (2026-12-29)
 
 - Initial release. Thin wrapper around `joulo-nl/joulo-ocpp-proxy`
