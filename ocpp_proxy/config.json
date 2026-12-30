@@ -1,7 +1,8 @@
 {
   "name": "OCPP Proxy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "slug": "ocpp_proxy",
+  "image": "ghcr.io/mi-services/addon-ocpp-proxy",
   "description": "OCPP websocket proxy: connect one charge point to multiple CSMS backends (one primary with full control, N read-only mirrors). Thin HA add-on wrapper around joulo-nl/joulo-ocpp-proxy.",
   "url": "https://github.com/MI-Services/addon-ocpp-proxy",
   "arch": ["aarch64", "amd64"],
